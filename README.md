@@ -19,26 +19,32 @@ TradingView. Setelah terpasang, Anda bisa memerintahkan Claude misalnya:
 
 Timeframe yang didukung: `1m, 5m, 15m, 30m, 1h, 2h, 4h, 1d, 1w, 1M`.
 
-## Instalasi
+## Cara paling simpel: Docker (direkomendasikan)
 
-Butuh Python 3.10+.
+Cukup butuh [Docker](https://docs.docker.com/get-docker/) terpasang — tidak
+perlu install Python apa pun.
 
 ```bash
 git clone https://github.com/htangga/tradingview-xauusd.git
 cd tradingview-xauusd
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+./run.sh build        # build image (sekali saja)
 ```
 
-## Pemasangan di Claude
+`./run.sh` akan otomatis build image jika belum ada, lalu menjalankan server.
 
-### Claude Code (CLI)
+### Daftarkan ke Claude Code (CLI)
 
 ```bash
-claude mcp add tradingview-xauusd -- /path/ke/tradingview-xauusd/.venv/bin/python /path/ke/tradingview-xauusd/server.py
+claude mcp add tradingview-xauusd -- /path/ke/tradingview-xauusd/run.sh
 ```
 
-### Claude Desktop
+Atau tanpa script, langsung pakai docker:
+
+```bash
+claude mcp add tradingview-xauusd -- docker run -i --rm tradingview-xauusd-mcp
+```
+
+### Daftarkan ke Claude Desktop
 
 Tambahkan ke `claude_desktop_config.json`
 (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`):
@@ -47,14 +53,28 @@ Tambahkan ke `claude_desktop_config.json`
 {
   "mcpServers": {
     "tradingview-xauusd": {
-      "command": "/path/ke/tradingview-xauusd/.venv/bin/python",
-      "args": ["/path/ke/tradingview-xauusd/server.py"]
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "tradingview-xauusd-mcp"]
     }
   }
 }
 ```
 
 Restart Claude Desktop, lalu tools akan muncul otomatis.
+
+> **Catatan:** flag `-i` wajib ada karena MCP berkomunikasi lewat stdin/stdout.
+
+## Alternatif: tanpa Docker (Python langsung)
+
+Butuh Python 3.10+.
+
+```bash
+git clone https://github.com/htangga/tradingview-xauusd.git
+cd tradingview-xauusd
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+claude mcp add tradingview-xauusd -- /path/ke/tradingview-xauusd/.venv/bin/python /path/ke/tradingview-xauusd/server.py
+```
 
 ## Konfigurasi (opsional)
 
@@ -65,6 +85,10 @@ Simbol bisa diganti lewat environment variable:
 | `TV_SYMBOL` | `XAUUSD` | Simbol instrumen |
 | `TV_EXCHANGE` | `OANDA` | Exchange/broker di TradingView |
 | `TV_SCREENER` | `cfd` | Screener TradingView (`cfd`, `forex`, `america`, dll.) |
+
+Contoh dengan Docker: `TV_SYMBOL=XAGUSD ./run.sh` (script meneruskan
+variable tersebut ke container), atau tambahkan `-e TV_SYMBOL=XAGUSD` pada
+perintah `docker run`.
 
 ## Menjalankan tes
 
